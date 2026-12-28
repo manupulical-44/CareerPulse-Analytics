@@ -1,0 +1,252 @@
+
+-- CareerPulse Analytics
+-- Q1: Job Demand by Target Role
+-- Python-aligned SQL classification
+
+-- 1. Classify all job postings
+
+WITH classified_jobs AS (
+    SELECT
+        title,
+
+        CASE
+            -- Priority 1: AI/ML Engineer
+            WHEN LOWER(title) LIKE '%machine learning%'
+              OR LOWER(title) LIKE '%ml engineer%'
+              OR LOWER(title) LIKE '%ai/ml%'
+              OR LOWER(title) LIKE '%ai ml%'
+              OR LOWER(title) LIKE '%aiml%'
+              OR LOWER(title) LIKE '%artificial intelligence%'
+              OR LOWER(title) LIKE '%genai%'
+              OR LOWER(title) LIKE '%deep learning%'
+              OR LOWER(title) LIKE '%computer vision%'
+              OR LOWER(title) LIKE '%nlp%'
+                THEN 'AI/ML Engineer'
+
+            -- Priority 2: Data Scientist
+            WHEN LOWER(title) LIKE '%data science%'
+              OR LOWER(title) LIKE '%data scientist%'
+                THEN 'Data Scientist'
+
+            -- Priority 3: Data Analyst
+            WHEN LOWER(title) LIKE '%data analyst%'
+              OR LOWER(title) LIKE '%data analytics%'
+                THEN 'Data Analyst'
+
+            ELSE 'Other'
+        END AS target_role
+
+    FROM jobs
+)
+
+SELECT
+    target_role,
+    COUNT(*) AS total_jobs
+FROM classified_jobs
+GROUP BY target_role
+ORDER BY total_jobs DESC;
+
+
+-- 2. Validate total job postings
+
+SELECT
+    COUNT(*) AS total_jobs
+FROM jobs;
+
+
+-- CareerPulse Analytics
+-- Q2: Technical Skills Demand
+
+-- 1. Top 15 most demanded technical skills
+
+SELECT
+    rank,
+    skill,
+    active_jobs,
+    share_of_tech_jobs_pct
+FROM skills_demand
+ORDER BY rank
+LIMIT 15;
+
+
+-- 2. Demand for selected Data and AI skills
+
+SELECT
+    skill,
+    active_jobs,
+    share_of_tech_jobs_pct
+FROM skills_demand
+WHERE skill IN (
+    'Python',
+    'SQL',
+    'Machine Learning',
+    'LLMs (Large Language Models)',
+    'Generative AI',
+    'PostgreSQL',
+    'Data Science',
+    'Power BI',
+    'SQL Server',
+    'MySQL',
+    'PyTorch',
+    'Tableau',
+    'TensorFlow',
+    'Deep Learning'
+)
+ORDER BY active_jobs DESC;
+
+
+-- 3. Overall skills dataset summary
+
+SELECT
+    COUNT(*) AS total_skills,
+    SUM(active_jobs) AS total_skill_job_mentions,
+    ROUND(AVG(share_of_tech_jobs_pct), 2) AS avg_skill_share_pct,
+    MAX(active_jobs) AS highest_active_jobs,
+    MIN(active_jobs) AS lowest_active_jobs
+FROM skills_demand;
+
+-- CareerPulse Analytics
+-- Q3: Experience and Seniority Analysis
+
+-- 1. Distribution of job postings by seniority level
+
+SELECT
+    seniority_level,
+    COUNT(*) AS total_jobs,
+    ROUND(
+        COUNT(*) * 100.0 / (SELECT COUNT(*) FROM jobs),
+        2
+    ) AS percentage
+FROM jobs
+GROUP BY seniority_level
+ORDER BY total_jobs DESC;
+
+
+-- 2. Group seniority levels into broader categories
+
+SELECT
+    CASE
+        WHEN LOWER(seniority_level) LIKE '%entry%'
+          OR LOWER(seniority_level) LIKE '%intern%'
+            THEN 'Entry-Level & Internship'
+
+        WHEN LOWER(seniority_level) LIKE '%mid%'
+            THEN 'Mid-Senior'
+
+        WHEN LOWER(seniority_level) LIKE '%associate%'
+            THEN 'Associate'
+
+        WHEN LOWER(seniority_level) LIKE '%director%'
+          OR LOWER(seniority_level) LIKE '%executive%'
+            THEN 'Leadership'
+
+        ELSE 'Not Specified'
+    END AS experience_group,
+
+    COUNT(*) AS total_jobs,
+
+    ROUND(
+        COUNT(*) * 100.0 / (SELECT COUNT(*) FROM jobs),
+        2
+    ) AS percentage
+
+FROM jobs
+GROUP BY experience_group
+ORDER BY total_jobs DESC;
+
+-- CareerPulse Analytics
+-- Q4: Salary Analysis
+-- Salary figures are in LPA.
+
+-- 1. Salary benchmarks by role family
+
+SELECT
+    "group" AS role_family,
+    stated_salaries,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa
+FROM tech_salaries
+WHERE group_type = 'role_family'
+ORDER BY median_lpa DESC;
+
+
+-- 2. Salary benchmarks by experience
+
+SELECT
+    "group" AS experience,
+    stated_salaries,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa
+FROM tech_salaries
+WHERE group_type = 'experience'
+ORDER BY median_lpa;
+
+
+-- 3. Top 10 skills by median salary
+
+SELECT
+    "group" AS skill,
+    stated_salaries,
+    lower_quartile_lpa,
+    median_lpa,
+    upper_quartile_lpa
+FROM tech_salaries
+WHERE group_type = 'skill'
+ORDER BY median_lpa DESC
+LIMIT 10;
+
+
+-- 4. Salary dataset overview
+
+SELECT
+    group_type,
+    COUNT(*) AS total_records,
+    SUM(stated_salaries) AS total_salary_observations
+FROM tech_salaries
+GROUP BY group_type
+ORDER BY group_type;
+
+-- CareerPulse Analytics
+-- Q5: Relationship Between Skill Demand and Salary
+
+-- 1. Compare skill demand with median salary
+
+SELECT
+    d.skill,
+    d.active_jobs,
+    d.share_of_tech_jobs_pct,
+    s.stated_salaries,
+    s.median_lpa
+FROM skills_demand AS d
+INNER JOIN tech_salaries AS s
+    ON LOWER(TRIM(d.skill)) = LOWER(TRIM(s."group"))
+WHERE s.group_type = 'skill'
+ORDER BY d.active_jobs DESC;
+
+
+-- 2. Validate matching skills between both datasets
+
+SELECT
+    COUNT(*) AS matched_skills,
+    COUNT(DISTINCT d.skill) AS unique_demand_skills,
+    COUNT(DISTINCT s."group") AS unique_salary_skills
+FROM skills_demand AS d
+INNER JOIN tech_salaries AS s
+    ON LOWER(TRIM(d.skill)) = LOWER(TRIM(s."group"))
+WHERE s.group_type = 'skill';
+
+
+-- 3. Identify high-demand skills with their salary benchmarks
+
+SELECT
+    d.skill,
+    d.active_jobs,
+    s.median_lpa
+FROM skills_demand AS d
+INNER JOIN tech_salaries AS s
+    ON LOWER(TRIM(d.skill)) = LOWER(TRIM(s."group"))
+WHERE s.group_type = 'skill'
+ORDER BY d.active_jobs DESC
+LIMIT 10;
