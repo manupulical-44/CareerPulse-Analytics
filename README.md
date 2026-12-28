@@ -91,6 +91,10 @@ Through this project, I gained practical experience in:
 
 The analysis is based on the available datasets and does not represent the entire Indian job market. Salary and job-demand observations should be interpreted in the context of the datasets' coverage.
 
+## Power BI Dashboard Preview
+
+![CareerPulse Analytics Dashboard](CareerPulse_Dashboard.png)
+
 ## Author
 
 **Manu Pulical**
