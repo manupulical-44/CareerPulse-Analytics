@@ -93,7 +93,7 @@ The analysis is based on the available datasets and does not represent the entir
 
 ## Power BI Dashboard Preview
 
-![CareerPulse Analytics Dashboard](CareerPulse_Dashboard.png)
+![CareerPulse Analytics Dashboard](CareerPulse_Dashboard.png.png)
 
 ## Author
 
